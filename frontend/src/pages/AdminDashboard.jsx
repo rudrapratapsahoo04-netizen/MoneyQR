@@ -1,6 +1,20 @@
 
 import { useEffect, useState } from "react";
 
+const API_URL = "https://moneyqr-backend.onrender.com";
+
+async function readJSON(response) {
+  const text = await response.text();
+
+  try {
+    return text ? JSON.parse(text) : {};
+  } catch {
+    throw new Error(
+      `Backend ne valid JSON response nahi diya. HTTP ${response.status}`
+    );
+  }
+}
+
 function AdminDashboard() {
   const [records, setRecords] = useState([]);
   const [total, setTotal] = useState(0);
@@ -17,7 +31,7 @@ function AdminDashboard() {
 
   const loadRecords = async () => {
     if (!token) {
-      window.location.href = "/admin";
+      window.location.hash = "/admin";
       return;
     }
 
@@ -32,19 +46,20 @@ function AdminDashboard() {
       if (to) params.set("to", to);
 
       const response = await fetch(
-        `/api/admin/records?${params.toString()}`,
+        `${API_URL}/api/admin/records?${params.toString()}`,
         {
+          method: "GET",
           headers: {
             Authorization: `Bearer ${token}`,
           },
         }
       );
 
-      const data = await response.json();
+      const data = await readJSON(response);
 
       if (response.status === 401 || response.status === 403) {
         localStorage.removeItem("moneyqr_admin_token");
-        window.location.href = "/admin";
+        window.location.hash = "/admin";
         return;
       }
 
@@ -57,7 +72,7 @@ function AdminDashboard() {
       setTotalAmount(data.totalAmount || 0);
 
     } catch (err) {
-      setError(err.message);
+      setError(err.message || "Unable to connect to backend.");
     } finally {
       setLoading(false);
     }
@@ -81,7 +96,7 @@ function AdminDashboard() {
 
     try {
       const response = await fetch(
-        `/api/admin/records/${id}`,
+        `${API_URL}/api/admin/records/${id}`,
         {
           method: "DELETE",
           headers: {
@@ -90,7 +105,13 @@ function AdminDashboard() {
         }
       );
 
-      const data = await response.json();
+      const data = await readJSON(response);
+
+      if (response.status === 401 || response.status === 403) {
+        localStorage.removeItem("moneyqr_admin_token");
+        window.location.hash = "/admin";
+        return;
+      }
 
       if (!response.ok || !data.success) {
         throw new Error(data.message || "Delete failed");
@@ -99,13 +120,13 @@ function AdminDashboard() {
       await loadRecords();
 
     } catch (err) {
-      alert(err.message);
+      alert(err.message || "Unable to delete record.");
     }
   };
 
   const logout = () => {
     localStorage.removeItem("moneyqr_admin_token");
-    window.location.href = "/admin";
+    window.location.hash = "/admin";
   };
 
   const formatDate = (date) => {
@@ -131,14 +152,12 @@ function AdminDashboard() {
           <button
             className="btn btn-outline-primary"
             onClick={loadRecords}
+            disabled={loading}
           >
-            Refresh
+            {loading ? "Loading..." : "Refresh"}
           </button>
 
-          <button
-            className="btn btn-danger"
-            onClick={logout}
-          >
+          <button className="btn btn-danger" onClick={logout}>
             Logout
           </button>
         </div>
@@ -218,10 +237,7 @@ function AdminDashboard() {
             </div>
 
             <div className="col-12 col-lg-2 d-flex align-items-end">
-              <button
-                className="btn btn-primary w-100"
-                type="submit"
-              >
+              <button className="btn btn-primary w-100" type="submit">
                 Search
               </button>
             </div>
@@ -275,9 +291,7 @@ function AdminDashboard() {
                       ₹{Number(record.amount).toFixed(2)}
                     </td>
                     <td>{record.ipAddress || "Unknown"}</td>
-                    <td>
-                      {formatDate(record.createdAt)}
-                    </td>
+                    <td>{formatDate(record.createdAt)}</td>
                     <td>
                       <button
                         className="btn btn-sm btn-outline-danger"
@@ -299,7 +313,6 @@ function AdminDashboard() {
         </div>
 
       </div>
-
     </div>
   );
 }
