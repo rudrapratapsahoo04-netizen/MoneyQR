@@ -69,7 +69,7 @@ setQrImage(image);
 
 // Save QR details in MongoDB through backend
 try {
-  const saveResponse = await fetch("/api/qr/generate", {
+  const saveResponse = await fetch("https://moneyqr-backend.onrender.com/api/qr/generate", {
     method: "POST",
     headers: {
       "Content-Type": "application/json"
