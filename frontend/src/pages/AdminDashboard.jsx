@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from "react";
-
+const [authStatus, setAuthStatus] = useState("checking");
 const API_URL = "https://moneyqr-backend.onrender.com";
 
 async function readJSON(response) {
@@ -78,9 +78,51 @@ function AdminDashboard() {
     }
   };
 
-  useEffect(() => {
-    loadRecords();
-  }, []);
+useEffect(() => {
+  const verifyAdmin = async () => {
+    const savedToken = localStorage.getItem("moneyqr_admin_token");
+
+    // Login token nahi hai
+    if (!savedToken) {
+      window.location.hash = "/admin";
+      return;
+    }
+
+    try {
+      const response = await fetch(
+        `${API_URL}/api/admin/verify`,
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${savedToken}`,
+          },
+        }
+      );
+
+      const data = await readJSON(response);
+
+      // Invalid ya expired token
+      if (!response.ok || !data.success) {
+        localStorage.removeItem("moneyqr_admin_token");
+        window.location.hash = "/admin";
+        return;
+      }
+
+      // Admin verified
+      setAuthStatus("authorized");
+
+      // Ab records load honge
+      await loadRecords();
+
+    } catch (error) {
+      setError(error.message || "Admin verification failed");
+      setAuthStatus("failed");
+      setLoading(false);
+    }
+  };
+
+  verifyAdmin();
+}, []);
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -135,6 +177,34 @@ function AdminDashboard() {
       timeStyle: "short",
     });
   };
+
+
+  if (authStatus === "checking") {
+  return (
+    <div className="container text-center py-5">
+      <h4>Verifying Admin Authentication...</h4>
+      <p className="text-muted">Please wait...</p>
+    </div>
+  );
+}
+
+if (authStatus !== "authorized") {
+  return (
+    <div className="container text-center py-5">
+      <h4>Admin Verification Failed</h4>
+      <p className="text-danger">{error}</p>
+
+      <button
+        className="btn btn-primary"
+        onClick={() => {
+          window.location.hash = "/admin";
+        }}
+      >
+        Go to Admin Login
+      </button>
+    </div>
+  );
+}
 
   return (
     <div className="container-fluid py-4 px-3 px-md-4">
