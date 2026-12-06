@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from "react";
-const [authStatus, setAuthStatus] = useState("checking");
+
 const API_URL = "https://moneyqr-backend.onrender.com";
 
 async function readJSON(response) {
@@ -17,6 +17,7 @@ async function readJSON(response) {
 
 function AdminDashboard() {
   const [records, setRecords] = useState([]);
+  const [authStatus, setAuthStatus] = useState("checking");
   const [total, setTotal] = useState(0);
   const [totalAmount, setTotalAmount] = useState(0);
 
