@@ -1,3 +1,4 @@
+
 const express = require("express");
 const cors = require("cors");
 const dotenv = require("dotenv");
@@ -8,9 +9,16 @@ dotenv.config();
 
 const app = express();
 
+const allowedOrigins = [
+  "https://rudrapratapsahoo04-netizen.github.io",
+  "http://localhost:5173",
+];
+
 app.use(
   cors({
-    origin: process.env.CLIENT_URL,
+    origin: allowedOrigins,
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
   })
 );
 
@@ -20,17 +28,32 @@ app.use("/api/qr", require("./routes/qrRoutes"));
 app.use("/api/admin", require("./routes/adminRoutes"));
 
 app.get("/", (req, res) => {
-  res.send("MoneyQR Backend is Running");
+  res.json({
+    success: true,
+    message: "MoneyQR Backend is Running",
+  });
+});
+
+app.get("/health", (req, res) => {
+  res.json({
+    success: true,
+    message: "MoneyQR API is Healthy",
+  });
 });
 
 const PORT = process.env.PORT || 5000;
 
 const startServer = async () => {
-  await connectDB();
+  try {
+    await connectDB();
 
-  app.listen(PORT, () => {
-    console.log(`MoneyQR Backend running on port ${PORT}`);
-  });
+    app.listen(PORT, () => {
+      console.log(`MoneyQR Backend running on port ${PORT}`);
+    });
+  } catch (error) {
+    console.error("Server startup failed:", error);
+    process.exit(1);
+  }
 };
 
 startServer();
